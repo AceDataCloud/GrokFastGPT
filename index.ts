@@ -27,29 +27,45 @@ const outputSchema = z.object({
   costCredits: z.number().nullable().meta({ title: 'Reported Credits' } satisfies OutputSchemaMetaType)
 });
 
+const httpsUrl = z.string().trim().url().startsWith('https://').meta({ format: 'uri' });
+const generateInput = z.object({
+  prompt: z.string().trim().max(10000).optional().meta({ title: 'Prompt', description: 'Required for text-to-video; optional with an input image.', isToolParam: true } satisfies InputSchemaMetaType),
+  model: z.string().trim().min(1).max(256).default('grok-imagine-video-1.5-fast:reverse').meta({ title: 'Model', description: 'For grok-imagine-video-1.5:official, provide an input image. Model choice affects price.' } satisfies InputSchemaMetaType),
+  imageUrl: httpsUrl.optional().meta({ title: 'Input image URL', description: 'HTTPS image for image-to-video. Required for grok-imagine-video-1.5:official.' } satisfies InputSchemaMetaType),
+  referenceImageUrls: z.array(httpsUrl).min(1).optional().meta({ title: 'Reference image URLs', description: 'Optional HTTPS images to guide the video style or content.' } satisfies InputSchemaMetaType),
+  aspectRatio: z.enum(['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']).optional().meta({ title: 'Aspect ratio' } satisfies InputSchemaMetaType),
+  resolution: z.string().trim().min(1).max(256).default('480p').meta({ title: 'Resolution' } satisfies InputSchemaMetaType),
+  duration: z.number().int().min(1).max(30).default(6).meta({ title: 'Duration' } satisfies InputSchemaMetaType),
+}).superRefine((input, ctx) => {
+  if (!input.prompt && !input.imageUrl) {
+    ctx.addIssue({ code: 'custom', path: ['prompt'], message: 'Provide a prompt for text-to-video or an input image URL.' });
+  }
+  if (input.model === 'grok-imagine-video-1.5:official' && !input.imageUrl) {
+    ctx.addIssue({ code: 'custom', path: ['imageUrl'], message: 'This model requires an input image URL.' });
+  }
+});
+
 const generateHandler = createToolHandler({
-  inputSchema: z.object({
-    prompt: z.string().trim().min(1).max(10000).meta({ title: 'Prompt', isToolParam: true } satisfies InputSchemaMetaType),
-    model: z.string().trim().min(1).max(256).default('grok-imagine-video-1.5-fast:reverse').meta({ title: 'Model' } satisfies InputSchemaMetaType),
-    resolution: z.string().trim().min(1).max(256).default('480p').meta({ title: 'Resolution' } satisfies InputSchemaMetaType),
-    duration: z.number().int().min(1).max(30).default(6).meta({ title: 'Duration' } satisfies InputSchemaMetaType),
-  }),
+  inputSchema: generateInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => submitGeneration(input, ctx.secrets?.apiKey ?? '')
+  // FastGPT can invoke handlers without first applying schema defaults or validation.
+  handler: async (input, ctx) => submitGeneration(generateInput.parse(input), ctx.secrets?.apiKey ?? '')
+});
+
+const retrieveInput = z.object({
+  taskId: z.string().trim().min(1).meta({
+    title: 'Task ID',
+    description: 'Bind to Generate → Task ID. Querying this ID does not generate again.',
+    isToolParam: true
+  } satisfies InputSchemaMetaType)
 });
 
 const retrieveHandler = createToolHandler({
-  inputSchema: z.object({
-    taskId: z.string().trim().min(1).meta({
-      title: 'Task ID',
-      description: 'Bind to Generate → Task ID. Querying this ID does not generate again.',
-      isToolParam: true
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: retrieveInput,
   outputSchema,
   secretSchema,
-  handler: async (input, ctx) => retrieveTask(input.taskId, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => retrieveTask(retrieveInput.parse(input).taskId, ctx.secrets?.apiKey ?? '')
 });
 
 const batchOutputSchema = z.object({
@@ -67,28 +83,30 @@ const batchOutputSchema = z.object({
   })).meta({ title: 'Tasks' } satisfies OutputSchemaMetaType)
 });
 
+const batchInput = z.object({
+  taskIds: z.array(z.string().trim().min(1)).min(1).max(20).meta({
+    title: 'Task IDs',
+    description: 'Existing task IDs only. Batch retrieval never submits a new generation.'
+  } satisfies InputSchemaMetaType)
+});
+
 const batchHandler = createToolHandler({
-  inputSchema: z.object({
-    taskIds: z.array(z.string().trim().min(1)).min(1).max(20).meta({
-      title: 'Task IDs',
-      description: 'Existing task IDs only. Batch retrieval never submits a new generation.'
-    } satisfies InputSchemaMetaType)
-  }),
+  inputSchema: batchInput,
   outputSchema: batchOutputSchema,
   secretSchema,
-  handler: async (input, ctx) => retrieveTasks(input.taskIds, ctx.secrets?.apiKey ?? '')
+  handler: async (input, ctx) => retrieveTasks(batchInput.parse(input).taskIds, ctx.secrets?.apiKey ?? '')
 });
 
 export default defineToolSet({
   manifest: {
     pluginId: 'acedataGrok',
-    version: '0.2.4',
+    version: '0.2.5',
     name: { en: 'Ace Data Cloud Grok', 'zh-CN': 'Ace Data Cloud Grok 视频' },
     description: {
       en: 'Generate video with Grok through Ace Data Cloud and retrieve the same task.',
       'zh-CN': '通过 Ace Data Cloud Grok 视频生成并查询同一任务。'
     },
-    versionDescription: { en: 'Update bundled Zod to 4.6.6', 'zh-CN': '升级包内 Zod 至 4.6.6' },
+    versionDescription: { en: 'Honor host defaults and add image-to-video inputs', 'zh-CN': '兼容宿主默认值并支持图生视频输入' },
     author: 'Ace Data Cloud',
     repoUrl: 'https://github.com/AceDataCloud/GrokFastGPT',
     tutorialUrl: 'https://github.com/AceDataCloud/GrokFastGPT#quick-start',

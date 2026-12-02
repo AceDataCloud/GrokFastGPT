@@ -8,8 +8,11 @@ export type TaskResult = {
 };
 
 export type GenerateInput = {
-  prompt: string;
+  prompt?: string | undefined;
   model: string;
+  imageUrl?: string | undefined;
+  referenceImageUrls?: string[] | undefined;
+  aspectRatio?: string | undefined;
   resolution: string;
   duration: number;
 };
@@ -103,10 +106,13 @@ async function post(path: string, apiKey: string, payload: Record<string, unknow
 
 export async function submitGeneration(input: GenerateInput, apiKey: string): Promise<TaskResult> {
   const payload: Record<string, unknown> = {
-    prompt: input.prompt,
     model: input.model,
     resolution: input.resolution,
     duration: input.duration,
+    ...(input.prompt ? { prompt: input.prompt } : {}),
+    ...(input.imageUrl ? { image_url: input.imageUrl } : {}),
+    ...(input.referenceImageUrls ? { reference_image_urls: input.referenceImageUrls } : {}),
+    ...(input.aspectRatio ? { aspect_ratio: input.aspectRatio } : {}),
     async: true,
   };
   const body = await post(GENERATE_PATH, apiKey, payload);

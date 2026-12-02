@@ -1,6 +1,6 @@
 {
   "name": "fastgpt-plugin-acedata-grok",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Ace Data Cloud Grok tools for FastGPT",
   "type": "module",
   "main": "dist/index.js",

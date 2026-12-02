@@ -24,6 +24,8 @@ In **Studio → Create Agent → Workflow**, start with **Process starts**. From
 | Resolution | 480p |
 | Duration | 6 |
 
+In version 0.2.5 or later these values are also used when the fields are omitted. To animate an image, enter its HTTPS URL in **Input image URL**; the prompt can then be omitted. `grok-imagine-video-1.5:official` requires an input image. Optional **Reference image URLs** guide style or content, and **Aspect ratio** sets the output shape. Model, resolution and duration affect availability and price; check [current pricing](https://platform.acedata.cloud/models) before generating.
+
 **Prompt**: A teal cube slowly rotates on a cream tabletop, studio lighting, no text.
 
 For **Retrieve task → Task ID**, choose **Variable Reference → Generate video → Task ID**. In **Assigned Reply**, insert the Retrieve task outputs (status, success, taskId, mediaUrls, and costCredits) with the variable picker. Choose **Save Only**, then **Run Preview** once. If status is pending, save taskId. To check later, create a separate **Process starts → Retrieve task → Basic / Assigned Reply** workflow and enter that same ID. Running the generation workflow again submits and bills another generation.

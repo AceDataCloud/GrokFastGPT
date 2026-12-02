@@ -19,6 +19,8 @@
 | Resolution | 480p |
 | Duration | 6 |
 
+0.2.5 或更高版本在省略这些字段时也会使用以上默认值。图生视频可在 **Input image URL** 填写 HTTPS 图片链接，此时提示词可省略；`grok-imagine-video-1.5:official` 必须填写输入图片。可选的 **Reference image URLs** 用于引导风格或内容，**Aspect ratio** 设置画面比例。模型、分辨率和时长影响可用性及价格，生成前请查看[当前价格](https://platform.acedata.cloud/models)。
+
 **Prompt**：A teal cube slowly rotates on a cream tabletop, studio lighting, no text.
 
 4. 查询工具的 **Task ID** 选择 **Variable Reference → Generate video → Task ID**。在 **Assigned Reply** 中用变量选择器插入查询工具的 status、success、taskId、mediaUrls 和 costCredits。选择 **Save Only**，再用 **Run Preview** 执行一次。若结果为 pending，保存 taskId；之后新建 **Process starts → Retrieve task → Basic / Assigned Reply** 工作流，只填同一个 Task ID 查询。重跑生成工作流会再次提交并计费。
